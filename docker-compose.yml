@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL + pgvector 서비스
+  postgres-db:
+    image: pgvector/pgvector:pg15 # pgvector가 설치된 이미지 사용
+    container_name: my-postgres-db
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mysecretpassword
+      POSTGRES_DB: mydatabase
+    volumes:
+      - pg-data:/var/lib/postgresql/data # DB 데이터 영구 저장
+    ports:
+      # (보안) 홈서버 내부(127.0.0.1)에서만 접속하도록 설정
+      - "127.0.0.1:5432:5432"
+    restart: always
+
+  # 2. Spring Boot 백엔드 서비스
+  backend-spring:
+    build:
+      # (경로 수정!) 'backend-spring'이 아닌, 실제 폴더 이름인 'my-project-backend'를 사용
+      context: ./my-project-backend 
+    container_name: my-spring-app
+    depends_on:
+      - postgres-db # DB가 먼저 실행된 후 실행됨
+    environment:
+      # (중요) application.properties의 값을 덮어씁니다
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/mydatabase
+      SPRING_DATASOURCE_USERNAME: myuser
+      SPRING_DATASOURCE_PASSWORD: mysecretpassword
+    ports:
+      # Nginx가 접속할 수 있도록 홈서버 내부(127.0.0.1) 8080 포트로 연결
+      - "127.0.0.1:8080:8080"
+    restart: always
+
+  # 3. Python (RAG) 백엔드 서비스
+  backend-python:
+    build:
+      context: ./backend-python # 이 경로는 맞습니다
+    container_name: my-python-app
+    depends_on:
+      - postgres-db
+    environment:
+      DATABASE_URL: postgresql://myuser:mysecretpassword@postgres-db:5432/mydatabase
+      OPENAI_API_KEY: sk-your-secret-key # (필수) 본인 LLM API 키 입력
+    ports:
+      # Nginx가 접속할 수 있도록 홈서버 내부(127.0.0.1) 8000 포트로 연결
+      - "127.0.0.1:8000:8000"
+    restart: always
+
+volumes:
+  pg-data: # DB 데이터가 저장될 볼륨 정의
