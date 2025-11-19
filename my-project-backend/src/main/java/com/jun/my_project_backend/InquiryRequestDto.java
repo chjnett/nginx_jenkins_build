@@ -1,15 +1,18 @@
 package com.jun.my_project_backend;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
+
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Getter @Setter
+@Getter
+@Setter
+@NoArgsConstructor
 public class InquiryRequestDto {
-    @NotBlank private String name;
-    @NotBlank @Email private String email;
+    // 리액트 formData의 이름(name)과 똑같아야 합니다!
+    private String name;
+    private String email;
     private String company;
     private String phone;
-    @NotBlank private String service;
-    @NotBlank private String message;
+    private String service; // 리액트가 보내는 이름
+    private String message;
 }

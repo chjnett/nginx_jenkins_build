@@ -1,23 +1,50 @@
-package com.jun.my_project_backend;
+package com.jun.my_project_backend; // 패키지 주소 수정됨
+
 import jakarta.persistence.*;
-import org.hibernate.annotations.CreationTimestamp;
-import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import java.time.LocalDateTime;
 
-@Entity @Table(name = "inquiries")
-@Getter @Setter @NoArgsConstructor
+@Entity
+@Table(name = "inquiries")
+@Getter
+@NoArgsConstructor
 public class Inquiry {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false) private String name;
-    @Column(nullable = false) private String email;
-    @Column(nullable = true) private String company;
-    @Column(nullable = true) private String phone;
-    @Column(nullable = false) private String service;
-    @Column(nullable = false, columnDefinition = "TEXT")
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private String email;
+
+    private String company;
+
+    private String phone;
+
+    @Column(name = "service_category", nullable = false)
+    private String serviceCategory;
+
+    @Column(columnDefinition = "TEXT", nullable = false)
     private String message;
-    @CreationTimestamp @Column(name = "created_at", updatable = false)
+
+    @Column(name = "is_processed")
+    private Boolean isProcessed = false;
+
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    public Inquiry(String name, String email, String company, String phone, String serviceCategory, String message) {
+        this.name = name;
+        this.email = email;
+        this.company = company;
+        this.phone = phone;
+        this.serviceCategory = serviceCategory;
+        this.message = message;
+    }
 }
