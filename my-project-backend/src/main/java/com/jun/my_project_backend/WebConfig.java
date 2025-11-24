@@ -11,7 +11,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins("http://localhost:3000") // 리액트 주소 (포트 다르면 수정 필요)
+                .allowedOrigins("http://localhost:3000") // 리액트 주소 배포할때는 바꿔야 함
                 .allowedMethods("GET", "POST", "PUT", "DELETE")
                 .allowCredentials(true);
     }

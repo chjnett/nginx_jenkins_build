@@ -1,0 +1,83 @@
+# 의존성 폴더 (Dependencies)
+/node_modules
+
+# Next.js 빌드 및 캐시 (Build output and cache)
+/.next/
+/out/
+
+# 환경 변수 (Environment variables)
+.env.local
+.env.development.local
+.env.production.local
+
+# 자동 생성된 타입 파일 (Generated types)
+next-env.d.ts
+
+# 로그 파일 (Logs)
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 운영체제 파일 (OS generated files)
+.DS_Store
+Thumbs.db
+
+# 테스트 관련 (Test reports)
+/coverage
+# ------------------------------------
+# 1. 민감 정보 (CRITICAL: MUST IGNORE)
+# ------------------------------------
+# 환경 변수 파일 (API Key, DB 비밀번호 등 민감 정보 포함)
+.env
+.flaskenv
+.secrets.ini
+
+# ------------------------------------
+# 2. Python 가상 환경 및 빌드 파일
+# ------------------------------------
+# 가상 환경 폴더 (프로젝트마다 재생성 가능)
+.venv/
+venv/
+env/
+
+# 파이썬 컴파일된 파일
+__pycache__/
+*.pyc
+*.pyd
+*.so
+
+# Python 빌드 및 배포 관련 파일
+.pytest_cache/
+htmlcov/
+.tox/
+dist/
+build/
+*.egg-info/
+
+# ------------------------------------
+# 3. 데이터 및 캐시
+# ------------------------------------
+# Sentence Transformers / Hugging Face 모델 캐시
+# 이 폴더들은 모델 다운로드 후 생성되며, 푸시할 필요 없음.
+.huggingface/
+.cache/
+hf_cache/
+
+# ChromaDB 데이터 파일 (로컬에 저장될 경우를 대비)
+# 현재 Docker를 사용하므로 컨테이너 내부에 저장되지만, 로컬 테스트 시 대비.
+chroma.sqlite3
+.chroma/
+
+# ------------------------------------
+# 4. IDE 및 OS 관련 파일 (VS Code)
+# ------------------------------------
+# VS Code 설정 폴더 (개인 개발 환경 설정)
+.vscode/
+
+# 운영체제 임시 파일 (Windows/macOS)
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
