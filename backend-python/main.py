@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from chromadb import Client 
+from chromadb import Client,HttpClient
 from chromadb.config import Settings
 from chromadb.utils import embedding_functions
 from typing import List, Dict
@@ -123,7 +123,7 @@ async def ingest_document(texts: List[str], metadatas: List[Dict]):
         rag_collection.add(
             embeddings=embeddings, # ⬅️ embeddings 인자 전달
             documents=texts,
-            # metadatas=metadatas,
+            metadatas=metadatas,
             ids=ids
         )
         return {"status": "success", "count": len(texts), "collection": COLLECTION_NAME}
@@ -152,7 +152,7 @@ async def rag_chat(request: ChatRequest):
             include=['documents']
         )
         
-        # retrieved_docs = "\n\n".join(results['documents'][0])
+        retrieved_docs = "\n\n".join(results['documents'][0])
         
         # --- 2단계: 맥락 주입 및 생성 (Generation) ---
         prompt = f"""
@@ -161,7 +161,8 @@ async def rag_chat(request: ChatRequest):
         
 
         <맥락>:
-      
+        
+        {retrieved_docs}
 
         <사용자 질문>:
         {user_query}

@@ -13,7 +13,8 @@ OUTPUT_DIR = INPUT_DIR
 # 변환 함수 정의
 def convert_pptx_to_pdf_in_folder(input_dir, output_dir):
     """
-    지정된 폴더의 모든 .pptx 파일을 PDF로 변환합니다.
+    지정된 폴더의 모든 .pptx 파일을 PDF로 변환하고, 
+    변환 성공 시 원본 PPTX 파일을 삭제합니다.
     (Windows 환경에서 MS PowerPoint이 설치되어 있어야 작동합니다.)
     """
     
@@ -24,7 +25,7 @@ def convert_pptx_to_pdf_in_folder(input_dir, output_dir):
     print(f"[{input_dir}] 폴더에서 PPTX 파일 검색 중...")
     
     # .pptx 확장자를 가진 모든 파일 찾기
-    # glob.glob을 사용하여 재귀적으로 찾지 않고, 해당 폴더 내 파일만 찾습니다.
+    # 삭제를 위해 원본 파일 경로 목록이 필요합니다.
     pptx_files = glob.glob(os.path.join(input_dir, '*.pptx'))
     
     if not pptx_files:
@@ -39,12 +40,26 @@ def convert_pptx_to_pdf_in_folder(input_dir, output_dir):
 
     # 각 파일을 PDF로 변환
     try:
-        # pptxtopdf 라이브러리의 convert 함수는 폴더 경로를 받아 그 안의 모든 pptx를 변환합니다.
-        # convert(input_dir, output_dir)
+        # pptxtopdf 라이브러리의 convert 함수를 사용하여 변환
         convert(input_dir, output_dir)
         print("---")
         print("✅ 모든 PPTX 파일이 PDF로 성공적으로 변환되었습니다.")
         print(f"결과는 [{output_dir}]에 저장되었습니다.")
+        
+        # 🗑️ 추가된 코드: 원본 PPTX 파일 삭제 🗑️
+        print("\n🗑️ 원본 PPTX 파일 삭제를 시작합니다...")
+        deleted_count = 0
+        for pptx_file in pptx_files:
+            try:
+                os.remove(pptx_file)
+                deleted_count += 1
+            except OSError as e:
+                # 삭제 권한 등의 오류가 발생했을 경우
+                print(f"  ❌ 파일 삭제 오류 ({pptx_file}): {e}")
+        
+        print(f"✅ 총 {deleted_count}개의 PPTX 원본 파일이 삭제되었습니다.")
+        # ---------------------------------------------
+        
         print("---")
         
     except Exception as e:
