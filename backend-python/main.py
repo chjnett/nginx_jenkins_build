@@ -3,16 +3,16 @@ import os
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from chromadb import Client # ⬅️ [수정]: Client 클래스 사용
+from chromadb import Client 
 from chromadb.config import Settings
 from chromadb.utils import embedding_functions
 from typing import List, Dict
 from pydantic import BaseModel
 from openai import OpenAI
-from sentence_transformers import SentenceTransformer # ⬅️ [추가]: 모델 직접 로드를 위한 import
-from fastapi.middleware.cors import CORSMiddleware # ⬅️ [추가]: 프론트엔드 통신을 위한 import
+from sentence_transformers import SentenceTransformer #  모델 직접 로드를 위한 import
+from fastapi.middleware.cors import CORSMiddleware #  프론트엔드 통신을 위한 import
 
-# .env 파일에서 환경 변수를 로드합니다.
+# .env 파일에서 환경 변수를 로드
 load_dotenv() 
 
 # =============================================================
@@ -22,14 +22,14 @@ CHROMA_HOST = os.environ.get("CHROMA_HOST", "localhost")
 CHROMA_PORT = int(os.environ.get("CHROMA_PORT", 8000))
 COLLECTION_NAME = "rag_documents_fastapi"
 
-
+# 계속해서 원격 접속이 아닌 로컬에서의 접속을 해서 강제로 원격 접속을 시킴
 os.environ['CHROMA_SERVER_HOST'] = CHROMA_HOST
 os.environ['CHROMA_SERVER_HTTP_PORT'] = str(CHROMA_PORT)
 # 클라이언트 인스턴스들은 lifespan 내에서 초기화됩니다. 
 chroma_client = None 
 openai_client = None
 rag_collection = None
-embedding_model = None # ⬅️ [추가]: 임베딩 모델 인스턴스
+embedding_model = None 
 
 # 사용자 메시지를 담는 요청 모델 정의
 class ChatRequest(BaseModel):
@@ -47,16 +47,16 @@ async def lifespan(app: FastAPI):
 
     # --- 2.1. 모델 로드 및 ChromaDB 클라이언트 초기화 ---
     try:
-        # ⬅️ [수정]: 임베딩 모델을 직접 로드
+        #임베딩 모델을 직접 로드
         embedding_model = SentenceTransformer('all-MiniLM-L6-v2') 
         print("✅ SentenceTransformer 모델 로드 성공.")
         
-        # ⬅️ [최종 수정]: Client 사용, host/port 인자 분리하여 전달 (TypeError 해결)
+        # Client 사용, host/port 인자 분리하여 전달 (TypeError 해결)
         chroma_client = Client(
             settings=Settings(allow_reset=True)
         )
         
-        # ⬅️ [수정]: 컬렉션 생성 시 embedding_function 인자 제거
+        #  컬렉션 생성 시 embedding_function 인자 제거
         rag_collection = chroma_client.get_or_create_collection(
             name=COLLECTION_NAME
         )
@@ -66,7 +66,7 @@ async def lifespan(app: FastAPI):
         print(f"❌ ChromaDB 연결 실패: {e}")
         raise RuntimeError(f"ChromaDB 연결 실패: {e}")
 
-    # --- 2.2. OpenAI 클라이언트 초기화 ---
+    # --- 2.2. OpenAI 클라이언트 초기화 --- 
     api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
         print("⚠️ OPENAI_API_KEY 환경 변수가 설정되지 않았습니다.")
@@ -75,19 +75,19 @@ async def lifespan(app: FastAPI):
     print("✅ OpenAI 클라이언트 준비 완료.")
 
 
-    yield # ⬅️ 초기화 완료 후 요청 처리를 시작합니다.
+    yield # 초기화 완료 후 요청 처리를 시작
 
     # --- 2.3. 서버 종료 로직 (Shutdown) ---
     print("👋 Application Shutdown: RAG Resources Cleaned Up.")
 
 
-# ⬅️ [수정]: FastAPI 인스턴스 생성 시 lifespan 컨텍스트 관리자를 등록
+#  FastAPI 인스턴스 생성 시 lifespan 컨텍스트 관리자를 등록
 app = FastAPI(lifespan=lifespan) 
 
 # =============================================================
-# 3. 미들웨어 (CORS 설정)
+# 3. 미들웨어 (CORS 설정)>>보안 허용
 # =============================================================
-# ⬅️ [추가]: 프론트엔드(Next.js:3000)와 통신을 위한 CORS 설정
+# 프론트엔드(Next.js:3000)와 통신을 위한 CORS 설정>next.config.mjs확인
 origins = ["http://localhost:3000"] 
 
 app.add_middleware(
@@ -115,7 +115,7 @@ async def ingest_document(texts: List[str], metadatas: List[Dict]):
         raise HTTPException(status_code=503, detail="RAG 구성 요소가 초기화되지 않았습니다.")
 
     try:
-        # ⬅️ [수정]: 모델을 직접 사용하여 임베딩 벡터 생성 및 전달
+        #모델을 직접 사용하여 임베딩 벡터 생성 및 전달
         embeddings = embedding_model.encode(texts).tolist() 
 
         ids = [f"doc_{rag_collection.count() + i}" for i in range(len(texts))]
@@ -123,7 +123,7 @@ async def ingest_document(texts: List[str], metadatas: List[Dict]):
         rag_collection.add(
             embeddings=embeddings, # ⬅️ embeddings 인자 전달
             documents=texts,
-            metadatas=metadatas,
+            # metadatas=metadatas,
             ids=ids
         )
         return {"status": "success", "count": len(texts), "collection": COLLECTION_NAME}
@@ -142,17 +142,17 @@ async def rag_chat(request: ChatRequest):
         raise HTTPException(status_code=503, detail="RAG 서비스가 완전히 초기화되지 않았습니다.")
 
     try:
-        # ⬅️ [수정]: 쿼리 임베딩도 직접 생성
+        # 쿼리 임베딩도 직접 생성
         query_embedding = embedding_model.encode([user_query]).tolist()
         
         # --- 1단계: 검색 (Retrieval) ---
         results = rag_collection.query(
-            query_embeddings=query_embedding, # ⬅️ 임베딩 벡터를 사용
+            query_embeddings=query_embedding, # 임베딩 벡터를 사용
             n_results=3, 
             include=['documents']
         )
         
-        retrieved_docs = "\n\n".join(results['documents'][0])
+        # retrieved_docs = "\n\n".join(results['documents'][0])
         
         # --- 2단계: 맥락 주입 및 생성 (Generation) ---
         prompt = f"""
@@ -161,7 +161,7 @@ async def rag_chat(request: ChatRequest):
         
 
         <맥락>:
-        {retrieved_docs}
+      
 
         <사용자 질문>:
         {user_query}
