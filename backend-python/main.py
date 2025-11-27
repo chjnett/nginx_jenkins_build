@@ -123,7 +123,7 @@ async def ingest_document(texts: List[str], metadatas: List[Dict]):
         rag_collection.add(
             embeddings=embeddings, # ⬅️ embeddings 인자 전달
             documents=texts,
-            metadatas=metadatas,
+            # metadatas=metadatas,
             ids=ids
         )
         return {"status": "success", "count": len(texts), "collection": COLLECTION_NAME}
@@ -152,7 +152,7 @@ async def rag_chat(request: ChatRequest):
             include=['documents']
         )
         
-        retrieved_docs = "\n\n".join(results['documents'][0])
+        # retrieved_docs = "\n\n".join(results['documents'][0])
         
         # --- 2단계: 맥락 주입 및 생성 (Generation) ---
         prompt = f"""
@@ -162,7 +162,7 @@ async def rag_chat(request: ChatRequest):
 
         <맥락>:
         
-        {retrieved_docs}
+    
 
         <사용자 질문>:
         {user_query}
