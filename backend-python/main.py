@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from chromadb import Client 
+import chromadb # ⬅️ 수정: PersistentClient 접근을 위해 모듈 전체 import 
 from chromadb.config import Settings
 from chromadb.utils import embedding_functions
 from typing import List, Dict
@@ -51,10 +51,8 @@ async def lifespan(app: FastAPI):
         embedding_model = SentenceTransformer('all-MiniLM-L6-v2') 
         print("✅ SentenceTransformer 모델 로드 성공.")
         
-        # Client 사용, host/port 인자 분리하여 전달 (TypeError 해결)
-        chroma_client = Client(
-            settings=Settings(allow_reset=True)
-        )
+        # ➡️ 수정: 데이터 영구 저장을 위해 PersistentClient 사용
+        chroma_client = chromadb.PersistentClient(path="./chroma_db")
         
         #  컬렉션 생성 시 embedding_function 인자 제거
         rag_collection = chroma_client.get_or_create_collection(
@@ -103,6 +101,18 @@ app.add_middleware(
 # 4. API 엔드포인트
 # =============================================================
 
+
+@app.get("/count")
+def count_documents():
+    """ChromaDB에 저장된 청크 수를 반환합니다."""
+    if rag_collection is None:
+        raise HTTPException(status_code=503, detail="RAG 구성 요소가 초기화되지 않았습니다.")
+    try:
+        count = rag_collection.count()
+        return {"collection": COLLECTION_NAME, "count": count}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"카운트 중 오류 발생: {e}")
+
 @app.get("/")
 def read_root():
     """기본 API 경로 테스트"""
@@ -123,13 +133,17 @@ async def ingest_document(texts: List[str], metadatas: List[Dict]):
         rag_collection.add(
             embeddings=embeddings, # ⬅️ embeddings 인자 전달
             documents=texts,
-            # metadatas=metadatas,
+            metadatas=metadatas,
             ids=ids
         )
         return {"status": "success", "count": len(texts), "collection": COLLECTION_NAME}
     
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"데이터 저장 중 오류 발생: {e}")
+
+# 사용자 메시지를 담는 요청 모델 정의 (app.py 상단에 이미 정의됨)
+# class ChatRequest(BaseModel):
+#     message: str 
 
 @app.post("/api/rag/chat")
 async def rag_chat(request: ChatRequest):
@@ -138,37 +152,46 @@ async def rag_chat(request: ChatRequest):
     """
     user_query = request.message
     
+    # 필수 컴포넌트(컬렉션, OpenAI 클라이언트, 임베딩 모델) 초기화 확인
     if rag_collection is None or openai_client is None or embedding_model is None: 
         raise HTTPException(status_code=503, detail="RAG 서비스가 완전히 초기화되지 않았습니다.")
 
     try:
-        # 쿼리 임베딩도 직접 생성
+        # 0. 쿼리 임베딩 생성: 사용자 질문을 벡터로 변환
         query_embedding = embedding_model.encode([user_query]).tolist()
         
         # --- 1단계: 검색 (Retrieval) ---
+        # 쿼리 벡터를 사용하여 ChromaDB에서 가장 유사한 상위 3개 문서 검색
         results = rag_collection.query(
             query_embeddings=query_embedding, # 임베딩 벡터를 사용
             n_results=3, 
-            include=['documents']
+            include=['documents'] # 텍스트 내용만 포함하도록 요청
         )
         
-        # retrieved_docs = "\n\n".join(results['documents'][0])
+        # 검색된 문서들을 하나의 문자열로 결합 (맥락으로 사용)
+        retrieved_docs = "\n\n".join(results.get('documents', [[]])[0])
         
+        # 💡 디버그를 위해 검색 결과를 출력 (필요 시 주석 해제)
+        # print(f"[DEBUG] 검색된 문서 내용 (일부): {retrieved_docs[:150]}...")
+        # if not retrieved_docs:
+        #    print("[DEBUG] 경고: ChromaDB에서 관련 문서를 찾지 못했습니다.")
+
         # --- 2단계: 맥락 주입 및 생성 (Generation) ---
         prompt = f"""
         당신은 친절한 AI 챗봇입니다. 제공된 다음 맥락(Context)을 기반으로 사용자 질문(Question)에 답하세요.
-        답변에 맥락에 없는 정보는 포함하지 마세요.
+        **답변에 맥락에 없는 정보는 포함하지 마세요.**
         
 
         <맥락>:
-      
+        {retrieved_docs}
 
         <사용자 질문>:
         {user_query}
         """
 
+        # OpenAI API 호출 (GPT-3.5-turbo 사용)
         response = openai_client.chat.completions.create(
-            model="gpt-3.5-turbo",  
+            model="gpt-3.5-turbo", 
             messages=[
                 {"role": "system", "content": "당신은 RAG 기반의 친절하고 정확한 챗봇입니다."},
                 {"role": "user", "content": prompt}
@@ -181,8 +204,8 @@ async def rag_chat(request: ChatRequest):
         return {"response": final_answer}
 
     except Exception as e:
+        # 챗봇 응답 생성 중 오류 발생 시 500 에러 반환
         raise HTTPException(status_code=500, detail=f"챗봇 응답 생성 중 오류 발생: {e}")
-
 
 # =============================================================
 # 서버 실행 명령어 (터미널에서):
